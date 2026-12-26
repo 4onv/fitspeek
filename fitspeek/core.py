@@ -34,13 +34,14 @@ def is_fits_name(name: str) -> bool:
     return name.lower().endswith(FITS_SUFFIXES)
 
 
-def collect_inputs(inputs) -> list[Path]:
+def collect_inputs(inputs, recursive: bool = False) -> list[Path]:
     """Expand file/directory arguments into a sorted list of FITS paths."""
     found: list[Path] = []
     for raw in inputs:
         path = Path(raw)
         if path.is_dir():
-            for child in sorted(path.iterdir()):
+            children = path.rglob("*") if recursive else path.iterdir()
+            for child in sorted(children):
                 if child.is_file() and is_fits_name(child.name):
                     found.append(child)
         elif path.is_file():
@@ -48,6 +49,34 @@ def collect_inputs(inputs) -> list[Path]:
         else:
             print(f"note: {path} does not exist, ignoring")
     return found
+
+
+def _index_labels(inputs, paths, recursive: bool) -> dict[str, str]:
+    """Map each collected path to the path written to index.csv.
+
+    Without recursion the label is the collected path as before. With
+    recursion, files found inside a folder argument are labelled relative
+    to that folder, so same-named files in different subfolders stay
+    distinct.
+    """
+    if not recursive:
+        return {str(path): str(path) for path in paths}
+    folders = []
+    for raw in inputs:
+        path = Path(raw)
+        if path.is_dir():
+            folders.append(path)
+    labels: dict[str, str] = {}
+    for path in paths:
+        label = str(path)
+        for folder in folders:
+            try:
+                label = path.relative_to(folder).as_posix()
+            except ValueError:
+                continue
+            break
+        labels[str(path)] = label
+    return labels
 
 
 def load_image(path: Path):
@@ -325,13 +354,14 @@ def render_sheets(items, out_dir: Path, cols: int) -> list[tuple[str, int]]:
     return placements
 
 
-def make(inputs, out_dir, cols: int) -> dict:
+def make(inputs, out_dir, cols: int, recursive: bool = False) -> dict:
     """Run the whole job. Returns a summary dict; also prints the summary."""
     if not isinstance(cols, int) or isinstance(cols, bool) or cols < 1:
         raise ValueError("cols must be a positive integer")
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    paths = collect_inputs(inputs)
+    paths = collect_inputs(inputs, recursive=recursive)
+    labels = _index_labels(inputs, paths, recursive)
 
     items = []
     rows = []
@@ -346,7 +376,7 @@ def make(inputs, out_dir, cols: int) -> dict:
             print(f"skipped: {path.name} — {reason}")
             rows.append(
                 {
-                    "source_file": str(path),
+                    "source_file": labels[str(path)],
                     "sheet": "",
                     "tile": "",
                     "status": "skipped",
@@ -361,7 +391,7 @@ def make(inputs, out_dir, cols: int) -> dict:
     for path, (sheet, tile) in zip(rendered_paths, placements):
         rows.append(
             {
-                "source_file": str(path),
+                "source_file": labels[str(path)],
                 "sheet": sheet,
                 "tile": tile,
                 "status": "rendered",

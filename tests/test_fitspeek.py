@@ -371,6 +371,55 @@ class TestFitsPeek(unittest.TestCase):
         self.assertEqual(data.shape, (600, 600))
         self.assertTrue(np.all(data == 20.0))  # median plane, then binned
 
+    def test_recursive_scans_subfolders_with_relative_paths(self):
+        write_image(self.indir / "top.fits", self.field, OBJECT="TOP")
+        (self.indir / "m42").mkdir()
+        (self.indir / "ngc").mkdir()
+        write_image(self.indir / "m42" / "dup.fits", self.field, OBJECT="M42")
+        write_image(self.indir / "ngc" / "dup.fits", self.field, OBJECT="NGC")
+        summary = make([str(self.indir)], str(self.outdir), cols=2, recursive=True)
+        self.assertEqual(summary["rendered"], 3)
+        self.assertEqual(summary["skipped"], 0)
+        rows = read_index(self.outdir)
+        self.assertEqual(
+            sorted(r["source_file"] for r in rows),
+            ["m42/dup.fits", "ngc/dup.fits", "top.fits"],
+        )
+        for row in rows:
+            self.assertEqual(row["status"], "rendered")
+
+    def test_non_recursive_tree_unchanged(self):
+        write_image(self.indir / "top.fits", self.field, OBJECT="TOP")
+        (self.indir / "sub").mkdir()
+        write_image(self.indir / "sub" / "hidden.fits", self.field, OBJECT="SUB")
+        summary = make([str(self.indir)], str(self.outdir), cols=1)
+        self.assertEqual(summary["rendered"], 1)
+        rows = read_index(self.outdir)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["source_file"], str(self.indir / "top.fits"))
+
+    def test_recursive_skipped_subfolder_file_uses_relative_path(self):
+        write_image(self.indir / "top.fits", self.field, OBJECT="TOP")
+        sub = self.indir / "broken"
+        sub.mkdir()
+        (sub / "bad.fits").write_bytes(b"not a FITS file" * 10)
+        summary = make([str(self.indir)], str(self.outdir), cols=1, recursive=True)
+        self.assertEqual(summary["rendered"], 1)
+        self.assertEqual(summary["skipped"], 1)
+        rows = {r["source_file"]: r for r in read_index(self.outdir)}
+        self.assertEqual(sorted(rows), ["broken/bad.fits", "top.fits"])
+        self.assertEqual(rows["broken/bad.fits"]["status"], "skipped")
+        self.assertTrue(rows["broken/bad.fits"]["reason"])
+
+    def test_cli_recursive_flag_is_forwarded(self):
+        with patch("fitspeek.cli.make") as mock_make:
+            result = main(["make", str(self.indir), "--recursive"])
+        self.assertEqual(result, 0)
+        mock_make.assert_called_once_with(
+            [str(self.indir)], "sheets", 3, recursive=True
+        )
+
+
 class TestLargeFrameExample(unittest.TestCase):
     SAMPLE_DIR = Path(__file__).resolve().parent.parent / "examples" / "sample"
 

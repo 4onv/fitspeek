@@ -82,6 +82,7 @@ $ fitspeek make frame001.fits frame002.fits --out sheets/ --cols 2
 ```
 
 - Inputs can be folders (all FITS files directly inside are used), individual files, or a mix.
+- `--recursive` makes folder inputs include every subfolder. With it, files found inside a folder are listed in `index.csv` relative to that folder (for example `m42/raw.fits`), so two files with the same name in different subfolders stay easy to tell apart. Without it, folders are scanned exactly as before.
 - Each sheet holds `--cols` × `--cols` thumbnails (`sheet_001.png`, `sheet_002.png`, …).
 - `--cols` ranges from 1 to 10.
 - Every thumbnail uses a ZScale stretch (with a percentile fallback), and gets a north/east compass when the header carries a CD/PC matrix or CDELT/CROTA.
@@ -97,7 +98,7 @@ $ fitspeek make frame001.fits frame002.fits --out sheets/ --cols 2
 
 ## Honest limits
 
-- Folder inputs are **not recursive** — subfolders are not scanned.
+- Folder inputs are scanned **one level deep** by default — subfolders are only scanned when `--recursive` is given.
 - The stamp reads the object name (`OBJECT`, then `TARGET`, then `OBJNAME`), `DATE-OBS`, the filter and the exposure. For the filter it takes `FILTER`, then `FILTER1`/`FILTER2` (both joined with `+`), and for the exposure `EXPTIME`, then `EXPOSURE`; other instrument variants are not normalised.
 - The compass needs a CD/PC matrix or `CDELT1`/`CDELT2` (with optional `CROTA2`); a header with neither gets no compass.
 - Sheets are for triage, not measurement: thumbnails are stretched for visibility, not photometrically faithful.

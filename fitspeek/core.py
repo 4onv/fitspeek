@@ -401,7 +401,7 @@ def make(inputs, out_dir, cols: int, recursive: bool = False) -> dict:
 
     # Keep index.csv in input order: rendered rows were appended after
     # skipped ones, so re-sort by the original collection order.
-    order = {str(p): i for i, p in enumerate(paths)}
+    order = {labels[str(p)]: i for i, p in enumerate(paths)}
     rows.sort(key=lambda r: order.get(r["source_file"], 0))
 
     index_path = out / "index.csv"

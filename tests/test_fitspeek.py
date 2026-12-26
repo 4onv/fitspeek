@@ -400,16 +400,24 @@ class TestFitsPeek(unittest.TestCase):
 
     def test_recursive_skipped_subfolder_file_uses_relative_path(self):
         write_image(self.indir / "top.fits", self.field, OBJECT="TOP")
-        sub = self.indir / "broken"
-        sub.mkdir()
-        (sub / "bad.fits").write_bytes(b"not a FITS file" * 10)
+        good = self.indir / "a_sub"
+        good.mkdir()
+        write_image(good / "good.fits", self.field, OBJECT="GOOD")
+        bad = self.indir / "z_bad"
+        bad.mkdir()
+        (bad / "bad.fits").write_bytes(b"not a FITS file" * 10)
         summary = make([str(self.indir)], str(self.outdir), cols=1, recursive=True)
-        self.assertEqual(summary["rendered"], 1)
+        self.assertEqual(summary["rendered"], 2)
         self.assertEqual(summary["skipped"], 1)
-        rows = {r["source_file"]: r for r in read_index(self.outdir)}
-        self.assertEqual(sorted(rows), ["broken/bad.fits", "top.fits"])
-        self.assertEqual(rows["broken/bad.fits"]["status"], "skipped")
-        self.assertTrue(rows["broken/bad.fits"]["reason"])
+        rows = read_index(self.outdir)
+        # Rows keep collection order even though the skipped row is built first.
+        self.assertEqual(
+            [r["source_file"] for r in rows],
+            ["a_sub/good.fits", "top.fits", "z_bad/bad.fits"],
+        )
+        by_name = {r["source_file"]: r for r in rows}
+        self.assertEqual(by_name["z_bad/bad.fits"]["status"], "skipped")
+        self.assertTrue(by_name["z_bad/bad.fits"]["reason"])
 
     def test_cli_recursive_flag_is_forwarded(self):
         with patch("fitspeek.cli.make") as mock_make:

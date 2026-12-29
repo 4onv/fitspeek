@@ -8,6 +8,8 @@ Creates, in examples/sample/ (next to this script):
 - large_frame.fits  2D image larger than 1024 px per side, to exercise downsampling
 - table_only.fits   a binary table and no image, to show the skip path
 
+Also creates examples/target_only/target.fits, with the name only in TARGET.
+
 Run with:  python examples/make_examples.py
 Then try:  fitspeek make examples/sample --out sheets --cols 2
 """
@@ -94,8 +96,17 @@ def main() -> None:
     hdr["EXPTIME"] = 60.0
     fits.writeto(OUT / "large_frame.fits", data, hdr, overwrite=True)
 
+    # A separate example for instruments that write TARGET instead of OBJECT.
+    target_dir = OUT.parent / "target_only"
+    target_dir.mkdir(exist_ok=True)
+    target = target_dir / "target.fits"
+    hdr = fits.Header()
+    hdr["TARGET"] = "M31"
+    fits.writeto(target, star_field(rng).astype(np.float32), hdr, overwrite=True)
+
     for path in sorted(OUT.glob("*.fits")):
         print(f"wrote {path}")
+    print(f"wrote {target}")
 
 
 if __name__ == "__main__":

@@ -67,7 +67,7 @@ was rendered.
 ## Limits
 
 - Folder inputs are not recursive — subfolders are not scanned.
-- The stamp reads `OBJECT`, `DATE-OBS`, the filter and the exposure.
+- The stamp reads the object name (`OBJECT`, then `TARGET`, then `OBJNAME`), `DATE-OBS`, the filter and the exposure.
   For the filter it takes `FILTER`, then `FILTER1`/`FILTER2` (both
   joined with `+`), and for the exposure `EXPTIME`, then `EXPOSURE`;
   other instrument variants are not normalised.

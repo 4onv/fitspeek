@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 from astropy.io import fits
+from matplotlib import pyplot as plt
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -282,6 +283,26 @@ class TestFitsPeek(unittest.TestCase):
         self.assertEqual(summary["skipped"], 0)
         self.assertEqual(summary["sheets"], 0)
         self.assertEqual(read_index(self.outdir), [])
+
+    def test_target_only_example(self):
+        folder = Path(__file__).resolve().parent.parent / "examples" / "target_only"
+        frame = folder / "target.fits"
+        header = fits.getheader(frame)
+        self.assertNotIn("OBJECT", header)
+        self.assertNotIn("OBJNAME", header)
+        self.assertEqual(header["TARGET"], "M31")
+
+        # Inspect the title on the saved figure without comparing PNG pixels.
+        with patch("fitspeek.core.plt.close", wraps=plt.close) as close:
+            summary = make([str(folder)], str(self.outdir), cols=1)
+        self.assertEqual(summary["rendered"], 1)
+        figure = close.call_args.args[0]
+        self.assertEqual(figure.axes[0].get_title(), "target.fits\nM31")
+
+        (row,) = read_index(self.outdir)
+        self.assertEqual(Path(row["source_file"]), frame)
+        self.assertEqual(row["status"], "rendered")
+        self.assertTrue((self.outdir / row["sheet"]).is_file())
 
     def test_stamp_object_aliases(self):
         for key in ("TARGET", "OBJNAME"):

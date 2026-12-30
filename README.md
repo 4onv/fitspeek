@@ -34,6 +34,8 @@ examples/sample/plain_field.fits,sheet_001.png,4,rendered,
 examples/sample/table_only.fits,,,skipped,no image HDU with data
 ```
 
+Some instruments write the object name in `TARGET`. Run `fitspeek make examples/target_only --out target_sheets` to see a frame without `OBJECT`. The first tile shows `M31` below `target.fits`, and `target_sheets/index.csv` points to that tile.
+
 ## Install
 
 ```console

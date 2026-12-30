@@ -35,12 +35,20 @@ def main(argv=None) -> int:
         default=3,
         help="thumbnails per row and column on each sheet (default: 3)",
     )
+    make_parser.add_argument(
+        "--recursive",
+        action="store_true",
+        help="scan folder inputs including all subfolders",
+    )
 
     args = parser.parse_args(argv)
     if args.command == "make":
         if args.cols < 1 or args.cols > 10:
             parser.error("--cols must be in the range 1 to 10")
-        make(args.inputs, args.out, args.cols)
+        if args.recursive:
+            make(args.inputs, args.out, args.cols, recursive=True)
+        else:
+            make(args.inputs, args.out, args.cols)
         return 0
     return 2
 

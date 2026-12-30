@@ -33,7 +33,9 @@ fitspeek make frame001.fits frame002.fits --out sheets/ --cols 2
 ```
 
 - Inputs can be folders (all FITS files directly inside are used),
-  individual files, or a mix. Folder inputs are not recursive.
+  individual files, or a mix. Add `--recursive` to scan subfolders
+  too; files found inside a folder are then listed in `index.csv`
+  relative to that folder (for example `m42/raw.fits`).
 - Each sheet holds `--cols` × `--cols` thumbnails, written as
   `sheet_001.png`, `sheet_002.png`, … into the `--out` folder
   (default `sheets/`).
@@ -66,7 +68,8 @@ was rendered.
 
 ## Limits
 
-- Folder inputs are not recursive — subfolders are not scanned.
+- Folder inputs are scanned one level deep by default; subfolders are
+  only scanned when `--recursive` is given.
 - The stamp reads the object name (`OBJECT`, then `TARGET`, then `OBJNAME`), `DATE-OBS`, the filter and the exposure.
   For the filter it takes `FILTER`, then `FILTER1`/`FILTER2` (both
   joined with `+`), and for the exposure `EXPTIME`, then `EXPOSURE`;
